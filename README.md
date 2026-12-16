@@ -63,7 +63,7 @@ conversation, does the work, and waits one tap away, on your phone, before anyth
 
 1. **📝 Plan.** The model chooses the data model (entity, fields, sample rows) for a fixed, tested FastAPI + SQLite template, so a small local model can't produce a broken project.
 2. **✅ Approve.** The card lists the folder, stack, data model and every dependency with the reason it's needed.
-3. **📦 Build.** Files are written to `~/ToolsBot/projects/<name>`, a Docker image is built and dependencies install with live progress in the Slack thread.
+3. **📦 Build.** Files are written to `~/ToolsBot/projects/<name>`, a Docker image is built and dependencies install with live progress in the Slack thread. Versions are pinned and wheels are cached after the first build, so later builds install offline in seconds.
 4. **🐛 Check.** pytest and ruff run inside the container; results are posted.
 5. **🚀 Run.** The container starts, the health check passes, and you get a localhost link, a link for your phone on the same Wi-Fi, and the project opened in VS Code.
 6. **🤝 Hand-off.** The project includes `AGENTS.md`, a Claude Code skill, a Dev Container and a REST client file, so people and coding agents can keep building.
@@ -285,8 +285,9 @@ ToolsBot/
 | Task detector (TF-IDF + Logistic Regression, selected) | Macro-F1 / accuracy on 36 hand-written messages it never saw | **0.978 / 0.972** |
 | Task detector (TF-IDF + Naive Bayes, baseline) | Same test set | 0.918 / 0.917 |
 | Task detector | Macro-F1 on a held-back 20% of the generated data | 1.000 |
-| Agent loop | Offline tests: approval required, non-approver blocked, reject path, double-tap ignored | 7 / 7 passing |
-| Generated prototype | Its own tests run inside Docker | 6 / 6 passing |
+| Agent loop | Offline tests: approval required, non-approver blocked, reject path, double-tap ignored | passing (`pytest`) |
+| Generated prototype | Its own API tests, run by our `pytest` suite and inside Docker on every build | 6 / 6 passing |
+| Local model (`qwen3.5:9b`) | Time to extract parameters / write a README / plan a prototype | ~1 s / ~5 s / ~14 s |
 
 Run `python -m toolsbot train --llm` to also score a zero-shot LLM baseline on the same messages.
 

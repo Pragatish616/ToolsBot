@@ -55,7 +55,7 @@ def run(args: list[str], cwd: Path | None = None, timeout: int = 600) -> tuple[i
     return out.returncode, (out.stdout + out.stderr).strip()
 
 
-PKG_RE = re.compile(r"(Collecting|Downloading|Installing collected packages:|Successfully installed)\s*(.*)")
+PKG_RE = re.compile(r"(Collecting|Processing|Saved|Installing collected packages:|Successfully installed)\s*(.*)")
 
 
 def build(path: Path, image: str, on_progress: Callable[[str, list[str]], None]) -> dict:
@@ -72,9 +72,9 @@ def build(path: Path, image: str, on_progress: Callable[[str, list[str]], None])
             return
         m = PKG_RE.search(clean)
         if m:
-            if m.group(1) == "Collecting":
-                pkg = m.group(2).split()[0]
-                if pkg not in collected:
+            if m.group(1) in ("Collecting", "Processing", "Saved"):
+                pkg = m.group(2).split()[0].rsplit("/", 1)[-1].split("-")[0] if m.group(2) else ""
+                if pkg and pkg not in collected:
                     collected.append(pkg)
             elif m.group(1) == "Successfully installed":
                 installed.extend(m.group(2).split())

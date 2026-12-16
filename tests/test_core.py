@@ -63,6 +63,29 @@ def test_prototype_renders_valid_python():
     assert "FROM python:3.12-slim" in files["Dockerfile"]
 
 
+def test_generated_prototype_passes_its_own_tests(tmp_path):
+    pytest.importorskip("fastapi")
+    import subprocess
+    import sys
+
+    from toolsbot.tools import project
+    spec = project.normalize_spec({
+        "project_name": "gen-check", "title": "GenCheck", "description": "check",
+        "entity": "event", "entity_plural": "events",
+        "fields": [{"name": "title", "type": "str"}, {"name": "date", "type": "date"},
+                   {"name": "seats", "type": "int"}, {"name": "price", "type": "float"}, {"name": "free", "type": "bool"}],
+        "sample_rows": ["Hackathon | 2026-12-20 | 200 | 0 | true", "Workshop | 2026-12-21 | 60 | 49.5 | false"],
+    })
+    for rel, content in project.render(spec).items():
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(content, encoding="utf-8")
+    out = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=tmp_path,
+                         capture_output=True, text=True, timeout=180)
+    assert out.returncode == 0, out.stdout[-2000:] + out.stderr[-2000:]
+    assert "6 passed" in out.stdout
+
+
 # ---- memory --------------------------------------------------------------------------
 
 def test_memory_recall_ranks_relevant_and_forget():

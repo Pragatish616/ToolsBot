@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import keyword
+import pprint
 import re
 from pathlib import Path
 
@@ -17,12 +18,13 @@ from ..config import settings
 TYPES = {"str": ("str", "TEXT"), "int": ("int", "INTEGER"), "float": ("float", "REAL"),
          "bool": ("bool", "INTEGER"), "date": ("str", "TEXT")}
 
+# Exact pins: a known-good set, so builds never depend on the resolver or a slow index.
 REQUIREMENTS = [
-    ("fastapi", ">=0.115", "web framework for the API"),
-    ("uvicorn[standard]", ">=0.30", "ASGI server that runs the app"),
-    ("httpx", ">=0.27", "HTTP client used by the test client"),
-    ("pytest", ">=8.0", "test runner"),
-    ("ruff", ">=0.6", "linter that finds bugs and style issues"),
+    ("fastapi", "==0.168.1", "web framework for the API"),
+    ("uvicorn[standard]", "==0.58.0", "ASGI server that runs the app"),
+    ("httpx", "==0.29.0", "HTTP client used by the test client"),
+    ("pytest", "==9.2.0", "test runner"),
+    ("ruff", "==0.17.7", "linter that finds bugs and style issues"),
 ]
 
 
@@ -76,6 +78,11 @@ def normalize_spec(spec: dict, fallback_name: str = "project") -> dict:
     }
 
 
+def _py(value) -> str:
+    """A Python literal (True/False/None), wrapped to fit the line length."""
+    return pprint.pformat(value, width=100, sort_dicts=False)
+
+
 def _sample_value(f: dict, i: int):
     t, n = f["type"], f["name"]
     if t == "int":
@@ -126,7 +133,7 @@ from pathlib import Path
 
 FIELDS = {names!r}
 BOOL_FIELDS = {[f["name"] for f in fields if f["type"] == "bool"]!r}
-SAMPLES = {json.dumps(samples, indent=4)}
+SAMPLES = {_py(samples)}
 
 
 def db_path() -> Path:
@@ -357,8 +364,8 @@ def client():
     with TestClient(app) as c:
         yield c
 '''
-    files["tests/test_api.py"] = f'''PAYLOAD = {json.dumps(example_payload)}
-UPDATED = {json.dumps(updated_payload)}
+    files["tests/test_api.py"] = f'''PAYLOAD = {_py(example_payload)}
+UPDATED = {_py(updated_payload)}
 
 
 def test_health(client):
@@ -415,12 +422,17 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "UP", "I"]
+ignore = ["E501"]
 '''
     files["Dockerfile"] = '''FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install --retries 10 --timeout 60 -r requirements.txt
+# Wheels are kept in a build cache: downloaded once, then every build installs offline.
+RUN --mount=type=cache,target=/wheels --mount=type=cache,target=/root/.cache/pip \\
+    { pip download -q --no-index --find-links /wheels -d /tmp/wheel-check -r requirements.txt 2>/dev/null \\
+      || pip download --retries 10 --timeout 60 -d /wheels -r requirements.txt; } \\
+    && pip install --no-index --find-links /wheels -r requirements.txt
 COPY . .
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"

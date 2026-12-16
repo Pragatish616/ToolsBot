@@ -143,9 +143,11 @@ def handle_command(command: dict, respond) -> None:
                 f"*Knowledge:* {kn['chunks']} chunks from {kn['files']} files ({kn['mode']})\n"
                 f"*Memory:* {counts['facts']} facts · {counts['episodes']} episodes · {counts['reflections']} reflections\n"
                 f"*Waiting for approval:* " + (", ".join(f"`{t['id']}` {t['summary']}" for t in waiting) or "nothing"))
-        elif sub == "ask":
-            runner.start(arg, user, command["channel_id"], None, True)
-        elif sub == "do":
+        elif sub in ("ask", "do"):
+            if not arg:
+                respond(f"Usage: `/toolsbot {sub} <text>`")
+                return
+            respond(f":hourglass_flowing_sand: On it: _{arg}_")
             runner.start(arg, user, command["channel_id"], None, True)
         elif sub == "tasks":
             rows = [t for t in db.recent_tasks(12) if t["status"] != "ignored"]
