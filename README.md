@@ -11,7 +11,7 @@
 [![Powered by Claude](https://img.shields.io/badge/powered%20by-Claude-D97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange?style=for-the-badge)](#-roadmap)
 
-**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
+**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[RAG + MAG](#-knowledge-and-memory-rag--mag)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
 
 </div>
 
@@ -42,7 +42,8 @@ Your team already decides what to build in Slack. Then someone has to remember i
 - **👂 It listens.** Most coding bots wait to be tagged. ToolsBot also notices the tasks nobody assigned and asks if you want them done.
 - **🖱️ You stay in control.** Every change lands on a branch as a pull request. Nothing reaches `main` until a person clicks **Approve**.
 - **🧠 It knows small from big.** A typo gets fixed in seconds. A whole new project gets a blueprint, a clean folder tree and a working first version.
-- **📚 It remembers.** Every commit is indexed, so *"why did we change the login timeout?"* gets a real answer with links.
+- **📚 It knows your project.** Graph-based RAG over your project, team and institution documents, so answers fit *your* deadlines and rules, with the source named.
+- **🗃️ It remembers your work.** Memory-augmented generation (MAG) recalls past tasks, decisions and preferences before every response, so *"do it like last time"* just works.
 - **🐛 It watches your back.** Linters, tests and an AI review run on every change before you are asked to approve.
 
 ## ⚡ Two modes, one bot
@@ -95,8 +96,48 @@ flowchart LR
 | Risk ranker | Assigns Tier 0–3 | Rule-based expert system |
 | Planner | Ordered steps with preconditions | Classical planning |
 | Agent | Edits code, runs tools, opens PRs | LLM tool-use loop with Claude |
-| Commit memory | Answers questions about history | Information retrieval (BM25) |
+| Knowledge (RAG) | Answers from project and institution documents | Graph-based RAG: knowledge graph + vector search |
+| Memory (MAG) | Recalls past tasks, decisions and preferences | Memory-augmented generation: relevance + recency + importance |
 | Bug watch | Finds problems before you approve | Static analysis + LLM review |
+
+## 🧠 Knowledge and memory: RAG + MAG
+
+ToolsBot grounds every answer in two kinds of retrieved context:
+
+| | **RAG** · Retrieval-augmented generation | **MAG** · Memory-augmented generation |
+|---|---|---|
+| Looks up | What was written **before**: documents | What the agent **experienced**: its own history |
+| Sources | Course or company brief, rubric, deadlines, team details, coding rules, the project's README and code | Every task it did, who asked, what you approved, and your saved preferences |
+| Written by | You, by dropping files into `knowledge/` | ToolsBot, automatically after each task |
+| Example | *"When is our submission due?"* → answer + source document | *"What did we finish last time?"* → summary + PR links |
+
+```mermaid
+flowchart LR
+    Q[💬 Request] --> K[📚 RAG<br/>search documents]
+    Q --> M[🗃️ MAG<br/>recall memories]
+    K --> L[🤖 LLM]
+    M --> L
+    L --> A[✅ Answer or action<br/>with sources]
+    A --> W[📝 Write new memory]
+    W -.-> M
+```
+
+### 📚 RAG: graph-based knowledge
+
+- Built on **[LightRAG](https://github.com/HKUDS/LightRAG)** (MIT): documents become a **knowledge graph** of people, deadlines, components and their links, plus vector search over the text.
+- Questions about one thing (*"who reviews our project?"*) search the graph's entities; broad questions (*"what are the main requirements?"*) search its themes.
+- Every answer names its source. When nothing relevant is found, ToolsBot says so instead of guessing.
+- Re-indexes automatically when files in `knowledge/` change.
+
+### 🗃️ MAG: long-term memory
+
+- **Episodic memory:** every task is logged: the request, who asked, what was done, the approval, and links.
+- **Semantic memory:** facts and preferences such as *"only run-required files go on GitHub"*. New facts arrive as a **"Remember this?"** card and are saved only after the owner taps **Remember**, so nobody can plant false memories through chat.
+- **Reflection:** each day's episodes are condensed into a short summary memory, so old detail doesn't crowd out what matters.
+- **Smart recall:** memories are ranked by **relevance + recency + importance**, following the memory-stream design from *Generative Agents* (Park et al., 2023), and the best few are added to the prompt.
+- **You stay in control:** newer facts replace older conflicting ones, `/toolsbot memory` shows everything it remembers, and `/toolsbot forget` removes an item.
+
+🔐 **Everything stays on your machine.** Documents, the knowledge graph, embeddings and memories are stored and searched locally.
 
 ## 🛡️ Safety first
 
@@ -118,7 +159,7 @@ ToolsBot is built around one rule: **an AI may prepare a change, but only a huma
 
 ## 🚀 Quickstart
 
-**You need:** Python 3.11+, Docker (for project mode), a Slack workspace where you can install apps, and a GitHub account.
+**You need:** Python 3.11+, Docker (for project mode), [Ollama](https://ollama.com) (for the local model, knowledge and memory), a Slack workspace where you can install apps, and a GitHub account.
 
 ```bash
 git clone https://github.com/Pragatish616/ToolsBot.git
@@ -154,7 +195,10 @@ cp .env.example .env
 |---|---|
 | `@ToolsBot <request>` | Ask for something directly |
 | `/toolsbot plan <idea>` | Start project mode with a blueprint |
-| `/toolsbot why <file or topic>` | Explain past changes from commit memory |
+| `/toolsbot ask <question>` | Answer from project and institution knowledge (RAG), with sources |
+| `/toolsbot why <file or topic>` | Explain past changes from memory (MAG) |
+| `/toolsbot memory` | List what ToolsBot remembers |
+| `/toolsbot forget <item>` | Delete a memory |
 | `/toolsbot status` | Show open tasks and pending approvals |
 | `/toolsbot undo` | Open a revert PR for the last merged ToolsBot change |
 | `/toolsbot quiet <channel>` | Stop listening to a channel |
@@ -181,6 +225,17 @@ project_mode:
   sandbox: docker
   registries: [pypi, npm]
   pin_versions: true
+
+knowledge:               # RAG
+  folder: ./knowledge
+  embedding_model: bge-m3
+  include_slack_threads: true
+
+memory:                  # MAG
+  recall_top_k: 5
+  weights: {relevance: 1.0, recency: 0.5, importance: 0.8}
+  facts_need_approval: true
+  daily_reflection: true
 ```
 
 ## 🗂️ Project structure
@@ -197,9 +252,11 @@ ToolsBot/
 │   │   └── agent.py    # Claude tool-use loop
 │   ├── actions/        # GitHub: branches, PRs, issues, invites
 │   ├── project_mode/   # blueprint, sandbox setup, tree guard
-│   ├── memory/         # commit index and search
+│   ├── knowledge/      # RAG: indexing and graph search
+│   ├── memory/         # MAG: store, recall scoring, reflection
 │   ├── bugwatch/       # linters, tests, AI review
 │   └── sandbox/        # Docker runner
+├── knowledge/          # your documents (local only, never committed)
 ├── data/               # labelled Slack messages
 ├── eval/               # benchmarks and reports
 ├── slack/manifest.yml
@@ -219,12 +276,25 @@ We measure the AI, not just the demo. Results are filled in as each part ships.
 | Quick tasks | PRs correct with no edits | — |
 | Bug watch | Planted bugs caught | — |
 | Speed | Median time from message to PR | — |
+| RAG | Correct answers on project questions, with vs without RAG | — |
+| RAG | Right source document in the top 3 results | — |
+| MAG | Correct recall of past tasks and preferences | — |
+| MAG | Saved preferences followed without being reminded | — |
+
+**Ablation:** the same tasks run four ways (model alone · + RAG · + MAG · + both) to show what each part adds.
+
+| Setup | Task success | Answer accuracy |
+|---|---|---|
+| Model alone | — | — |
+| + RAG | — | — |
+| + MAG | — | — |
+| + RAG + MAG | — | — |
 
 ## 🗺️ Roadmap
 
 - [ ] **v0.1 · Listen.** Slack app, task detector, suggestions in threads
 - [ ] **v0.2 · Act.** Quick tasks, pull requests, one-click approval, risk tiers
-- [ ] **v0.3 · Remember.** Commit memory and `/toolsbot why`
+- [ ] **v0.3 · Know & remember.** Graph-based RAG over project documents, MAG long-term memory, `/toolsbot ask` and `/toolsbot why`
 - [ ] **v0.4 · Protect.** Bug watch on every PR
 - [ ] **v0.5 · Build.** Project mode: blueprint, sandbox setup, tree guard
 - [ ] **v1.0 · Team-ready.** Multi-repo support, dashboard, GitLab support
@@ -241,7 +311,10 @@ It can propose a bad change, like any teammate. It cannot merge one: every chang
 Only in channels you invite it to. A small local model filters out ordinary chatter first, so only messages that look like tasks are sent to the LLM.
 
 **Which AI does it use?**
-Claude (`claude-opus-5-5`) for planning and coding, plus a lightweight task detector trained on labelled Slack messages.
+A local open model through Ollama by default, switchable to Claude or Codex with one setting. It also uses a lightweight task detector trained on labelled Slack messages, and local embeddings for knowledge and memory.
+
+**Does it remember everything forever?**
+It remembers what matters, ranked by relevance, recency and importance, and you can see or delete any memory. Retrieval can still miss things, so we measure recall accuracy instead of promising perfection.
 
 ## 🤝 Contributing
 
