@@ -76,7 +76,10 @@ def test_generated_prototype_passes_its_own_tests(tmp_path):
                    {"name": "seats", "type": "int"}, {"name": "price", "type": "float"}, {"name": "free", "type": "bool"}],
         "sample_rows": ["Hackathon | 2026-12-20 | 200 | 0 | true", "Workshop | 2026-12-21 | 60 | 49.5 | false"],
     })
-    for rel, content in project.render(spec).items():
+    files = project.render(spec)
+    assert "'free': True" in files["app/db.py"] and "'free': False" in files["app/db.py"]
+    assert "'price': 49.5" in files["app/db.py"]
+    for rel, content in files.items():
         f = tmp_path / rel
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(content, encoding="utf-8")

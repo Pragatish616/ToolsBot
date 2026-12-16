@@ -353,7 +353,7 @@ def prep_project_setup(st: dict) -> dict:
         repo = last
     spec["project_name"] = project.slugify(repo)
     folder = Path(settings()["project_mode"]["projects_dir"]) / spec["project_name"]
-    deps = "\n".join(f"• `{p}{v}`  {why}" for p, v, why in project.REQUIREMENTS)
+    deps = "\n".join(f"• `{p}{v.split(';')[0].strip()}`  {why}" for p, v, why in project.REQUIREMENTS)
     fields = ", ".join(f"`{f['name']}` ({f['type']})" for f in spec["fields"])
     return {"proposal": {
         "step": "build_env", "risk": 2, "approve_label": "Approve & build",
@@ -375,7 +375,10 @@ def exec_build_env(st: dict, d: dict, approved: bool) -> dict:
     root, files = project.write(spec, repo_url)
     say(st, f":file_folder: Created *{len(files)} files* in `{root}`\n```{project.tree(files, spec['project_name'])}```")
     image = f"toolsbot/{spec['project_name']}:dev"
-    progress = live(st, ":whale: Building the Docker image…")
+    progress = live(st, ":package: Checking the dependency wheels on the laptop…")
+    wh = docker.prefetch(root / "requirements.txt", root / "wheels", lambda msg: progress(f":package: {msg}"))
+    progress(f":package: {wh['wheels']} dependency wheels ready "
+             f"({'offline build' if wh['offline'] else 'some will come from PyPI'}). Building the Docker image…")
 
     def on_progress(head: str, tail: list[str]) -> None:
         progress(f":whale: *{head}*\n```" + "\n".join(tail[-10:]) + "```")
@@ -428,7 +431,8 @@ def exec_push_proto(st: dict, d: dict, approved: bool) -> dict:
     files = {}
     for p in root.rglob("*"):
         rel = p.relative_to(root).as_posix()
-        if p.is_file() and not rel.startswith(("data/", ".pytest_cache", ".ruff_cache")) and "__pycache__" not in rel:
+        if (p.is_file() and not rel.startswith(("data/", ".pytest_cache", ".ruff_cache"))
+                and "__pycache__" not in rel and not rel.endswith(".whl")):
             if rel == "README.md" and github.get_file(repo, "README.md"):
                 rel = "docs/PROTOTYPE.md"
             files[rel] = p.read_text(encoding="utf-8", errors="replace")

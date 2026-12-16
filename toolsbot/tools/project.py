@@ -22,6 +22,7 @@ TYPES = {"str": ("str", "TEXT"), "int": ("int", "INTEGER"), "float": ("float", "
 REQUIREMENTS = [
     ("fastapi", "==0.168.1", "web framework for the API"),
     ("uvicorn[standard]", "==0.58.0", "ASGI server that runs the app"),
+    ("uvloop", '==0.24.0 ; sys_platform != "win32"', "fast event loop for uvicorn inside the Linux container"),
     ("httpx", "==0.29.0", "HTTP client used by the test client"),
     ("pytest", "==9.2.0", "test runner"),
     ("ruff", "==0.17.7", "linter that finds bugs and style issues"),
@@ -105,6 +106,8 @@ def _coerce(f: dict, v, i: int):
         if f["type"] == "float":
             return float(v)
         if f["type"] == "bool":
+            if isinstance(v, str):
+                return v.strip().lower() in ("true", "yes", "y", "1", "free")
             return bool(v)
         return str(v)
     except (TypeError, ValueError):
@@ -428,12 +431,13 @@ ignore = ["E501"]
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 COPY requirements.txt .
-# Wheels are kept in a build cache: downloaded once, then every build installs offline.
-RUN --mount=type=cache,target=/wheels --mount=type=cache,target=/root/.cache/pip \\
-    { pip download -q --no-index --find-links /wheels -d /tmp/wheel-check -r requirements.txt 2>/dev/null \\
-      || pip download --retries 10 --timeout 60 -d /wheels -r requirements.txt; } \\
-    && pip install --no-index --find-links /wheels -r requirements.txt
-COPY . .
+# Install from the bundled wheels/ folder when it is complete (offline), otherwise from PyPI.
+RUN --mount=type=bind,source=wheels,target=/wheels \\
+    pip install --no-index --find-links /wheels -r requirements.txt 2>/dev/null \\
+    || pip install --retries 10 --timeout 60 --find-links /wheels -r requirements.txt
+COPY pyproject.toml ./
+COPY app/ app/
+COPY tests/ tests/
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -450,7 +454,10 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 '''
     files[".dockerignore"] = ".git\n.venv\n__pycache__\n*.pyc\ndata/\n.pytest_cache\n.ruff_cache\n"
-    files[".gitignore"] = ".venv/\n__pycache__/\n*.pyc\ndata/\n.pytest_cache/\n.ruff_cache/\n.env\n"
+    files[".gitignore"] = ".venv/\n__pycache__/\n*.pyc\ndata/\n.pytest_cache/\n.ruff_cache/\n.env\nwheels/*.whl\n"
+    files["wheels/README.md"] = ("Optional pre-downloaded wheels for the Docker build.\n\n"
+                                 "ToolsBot fills this folder so the image builds offline. When it is empty, "
+                                 "`docker build` installs from PyPI instead. The `.whl` files are not committed.\n")
     files[".devcontainer/devcontainer.json"] = json.dumps({
         "name": s["title"],
         "dockerComposeFile": "../docker-compose.yml",
