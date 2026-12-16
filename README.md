@@ -8,10 +8,10 @@
 [![License: MIT](https://img.shields.io/github/license/Pragatish616/ToolsBot?style=for-the-badge&color=2EA44F)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Slack](https://img.shields.io/badge/Slack-app-4A154B?style=for-the-badge&logo=slack&logoColor=white)](#-quickstart)
-[![Powered by Claude](https://img.shields.io/badge/powered%20by-Claude-D97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
+[![Runs locally with Ollama](https://img.shields.io/badge/runs%20locally-Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white)](#-local-ai-that-keeps-your-laptop-cool)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange?style=for-the-badge)](#-roadmap)
 
-**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[RAG + MAG](#-knowledge-and-memory-rag--mag)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
+**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[RAG + MAG](#-knowledge-and-memory-rag--mag)** · **[Local AI](#-local-ai-that-keeps-your-laptop-cool)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
 
 </div>
 
@@ -45,6 +45,7 @@ Your team already decides what to build in Slack. Then someone has to remember i
 - **📚 It knows your project.** Graph-based RAG over your project, team and institution documents, so answers fit *your* deadlines and rules, with the source named.
 - **🗃️ It remembers your work.** Memory-augmented generation (MAG) recalls past tasks, decisions and preferences before every response, so *"do it like last time"* just works.
 - **🐛 It watches your back.** Linters, tests and an AI review run on every change before you are asked to approve.
+- **💻 It runs on your laptop.** A local open model does the thinking, and a built-in thermal guard slows down or pauses work before your hardware gets too hot.
 
 ## ⚡ Two modes, one bot
 
@@ -95,7 +96,7 @@ flowchart LR
 | Router | Small task or whole project? | Rules + LLM judgement |
 | Risk ranker | Assigns Tier 0–3 | Rule-based expert system |
 | Planner | Ordered steps with preconditions | Classical planning |
-| Agent | Edits code, runs tools, opens PRs | LLM tool-use loop with Claude |
+| Agent | Edits code, runs tools, opens PRs | LLM tool-use loop (local model by default) |
 | Knowledge (RAG) | Answers from project and institution documents | Graph-based RAG: knowledge graph + vector search |
 | Memory (MAG) | Recalls past tasks, decisions and preferences | Memory-augmented generation: relevance + recency + importance |
 | Bug watch | Finds problems before you approve | Static analysis + LLM review |
@@ -139,6 +140,48 @@ flowchart LR
 
 🔐 **Everything stays on your machine.** Documents, the knowledge graph, embeddings and memories are stored and searched locally.
 
+## 💻 Local AI that keeps your laptop cool
+
+ToolsBot runs its AI on your own machine through [Ollama](https://ollama.com). No cloud account is needed, and your code and conversations stay on your laptop.
+
+### Models
+
+| Role | Model | Size | Why this one |
+|---|---|---|---|
+| 🤖 Main model | [`qwen3.5:9b`](https://ollama.com/library/qwen3.5) | ~7.6 GB | Tool calling and an optional thinking mode, small enough to leave room for search |
+| 🔎 Search for RAG + MAG | [`bge-m3`](https://ollama.com/library/bge-m3) | 1.2 GB | Multilingual embeddings, recommended by LightRAG |
+| 🧪 Comparison | [`gemma4:12b`](https://ollama.com/library/gemma4) | ~8 GB | Second local model, used in evaluation |
+| 🔍 Task detector | Our own trained classifier | Tiny, runs on CPU | Filters chatter so most messages never touch the GPU |
+
+**Built for a 12 GB laptop GPU.** The main model, the search model and a 16K-token working context use about **11 GB**, so everything stays on the graphics card with room to spare.
+
+**Prefer a cloud model?** Set `llm.provider` to `claude` or `openai` and ToolsBot uses Claude or Codex for the same tasks. Its tools are also exposed as an MCP server, so coding agents such as Claude Code or Codex can use them directly.
+
+### 🌡️ Thermal guard
+
+ToolsBot checks the GPU temperature every 5 seconds and adjusts its own workload before your hardware gets too hot.
+
+| GPU temperature | Mode | What ToolsBot does |
+|---|---|---|
+| Below **80 °C** | 🟢 Normal | Full speed |
+| **80–83 °C** | 🟡 Cool-down | Turns thinking off, trims the context, works one step at a time with short pauses, and posts *"Running in cool-down mode"* in Slack |
+| **83 °C** and above | 🔴 Pause | Finishes the current step safely (never mid-commit), pauses everything else, and posts *"Paused to cool down"* in Slack |
+| Back below **75 °C** | 🟢 Resume | Picks up the paused tasks automatically and tells you in Slack |
+
+- **Fail-safe:** if the temperature can't be read, ToolsBot assumes it is hot and runs in cool-down mode.
+- **Approvals still work:** you can tap **Approve** at any time; the task runs once the GPU has cooled.
+- **Always visible:** `/toolsbot status` shows the current temperature and mode.
+
+### Less heat by design
+
+- **One request at a time:** the model never runs several jobs in parallel.
+- **At most two models loaded:** the main model and the search model, nothing else.
+- **Unloads when idle:** models leave GPU memory after 10 idle minutes, so the card can cool.
+- **Thinking only when it helps:** off for Slack replies, routing and short text; on only for planning and code.
+- **Capped context:** 16K tokens for everyday work, 32K only when building the knowledge graph.
+- **Lighter memory use:** flash attention and a compressed context cache mean less work per word.
+- **Heavy jobs ahead of time:** the knowledge graph is built once in advance, not during live work.
+
 ## 🛡️ Safety first
 
 ToolsBot is built around one rule: **an AI may prepare a change, but only a human can make it final.**
@@ -159,7 +202,7 @@ ToolsBot is built around one rule: **an AI may prepare a change, but only a huma
 
 ## 🚀 Quickstart
 
-**You need:** Python 3.11+, Docker (for project mode), [Ollama](https://ollama.com) (for the local model, knowledge and memory), a Slack workspace where you can install apps, and a GitHub account.
+**You need:** Python 3.11+, Docker (for project mode), [Ollama](https://ollama.com), an NVIDIA GPU with 12 GB of memory (recommended), a Slack workspace where you can install apps, and a GitHub account.
 
 ```bash
 git clone https://github.com/Pragatish616/ToolsBot.git
@@ -167,6 +210,19 @@ cd ToolsBot
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .
 cp .env.example .env
+
+ollama pull qwen3.5:9b
+ollama pull bge-m3
+```
+
+**Ollama settings for low heat** (set as environment variables, then restart Ollama):
+
+```ini
+OLLAMA_NUM_PARALLEL=1
+OLLAMA_MAX_LOADED_MODELS=2
+OLLAMA_KEEP_ALIVE=10m
+OLLAMA_FLASH_ATTENTION=1
+OLLAMA_KV_CACHE_TYPE=q8_0
 ```
 
 1. **Create the Slack app** from `slack/manifest.yml` at [api.slack.com/apps](https://api.slack.com/apps) and turn on Socket Mode. No public URL needed.
@@ -178,7 +234,9 @@ cp .env.example .env
    SLACK_APP_TOKEN=xapp-...
    GITHUB_APP_ID=123456
    GITHUB_PRIVATE_KEY_PATH=./toolsbot.private-key.pem
+   # Optional, only if you switch to a cloud model:
    ANTHROPIC_API_KEY=...        # or sign in once with: ant auth login
+   OPENAI_API_KEY=...
    ```
 
 4. **Run it:**
@@ -199,7 +257,7 @@ cp .env.example .env
 | `/toolsbot why <file or topic>` | Explain past changes from memory (MAG) |
 | `/toolsbot memory` | List what ToolsBot remembers |
 | `/toolsbot forget <item>` | Delete a memory |
-| `/toolsbot status` | Show open tasks and pending approvals |
+| `/toolsbot status` | Show open tasks, pending approvals, GPU temperature and thermal mode |
 | `/toolsbot undo` | Open a revert PR for the last merged ToolsBot change |
 | `/toolsbot quiet <channel>` | Stop listening to a channel |
 
@@ -208,6 +266,19 @@ cp .env.example .env
 Everything lives in `toolsbot.yaml`:
 
 ```yaml
+llm:
+  provider: ollama       # ollama · claude · openai
+  model: qwen3.5:9b
+  context_tokens: 16384
+  thinking: auto         # on for planning and code, off for simple replies
+
+thermal:
+  check_every_seconds: 5
+  cooldown_at_c: 80      # 80–83 °C: slow down
+  pause_at_c: 83         # 83 °C+: pause the queue
+  resume_below_c: 75
+  if_unreadable: cooldown
+
 repos:
   - name: my-org/my-app
     channels: ["#dev", "#product"]
@@ -249,7 +320,9 @@ ToolsBot/
 │   │   ├── router.py   # quick task or whole project?
 │   │   ├── risk.py     # rule-based risk tiers
 │   │   ├── planner.py  # turns a task into ordered steps
-│   │   └── agent.py    # Claude tool-use loop
+│   │   └── agent.py    # tool-use loop
+│   ├── llm/            # Ollama, Claude and OpenAI providers
+│   ├── thermal/        # GPU temperature guard
 │   ├── actions/        # GitHub: branches, PRs, issues, invites
 │   ├── project_mode/   # blueprint, sandbox setup, tree guard
 │   ├── knowledge/      # RAG: indexing and graph search
@@ -280,6 +353,8 @@ We measure the AI, not just the demo. Results are filled in as each part ships.
 | RAG | Right source document in the top 3 results | — |
 | MAG | Correct recall of past tasks and preferences | — |
 | MAG | Saved preferences followed without being reminded | — |
+| Local models | Task success: `qwen3.5:9b` vs `gemma4:12b` | — |
+| Thermal guard | Peak GPU temperature over a full demo run | — |
 
 **Ablation:** the same tasks run four ways (model alone · + RAG · + MAG · + both) to show what each part adds.
 
@@ -312,6 +387,9 @@ Only in channels you invite it to. A small local model filters out ordinary chat
 
 **Which AI does it use?**
 A local open model through Ollama by default, switchable to Claude or Codex with one setting. It also uses a lightweight task detector trained on labelled Slack messages, and local embeddings for knowledge and memory.
+
+**Will it overheat my laptop?**
+It is designed not to. Above 80 °C it slows down, at 83 °C it pauses, and it resumes once the GPU is back below 75 °C. Keep the laptop plugged in, on a balanced power mode, with its vents clear.
 
 **Does it remember everything forever?**
 It remembers what matters, ranked by relevance, recency and importance, and you can see or delete any memory. Retrieval can still miss things, so we measure recall accuracy instead of promising perfection.
