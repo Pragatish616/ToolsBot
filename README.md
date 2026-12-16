@@ -11,7 +11,7 @@
 [![Powered by Claude](https://img.shields.io/badge/powered%20by-Claude-D97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange?style=for-the-badge)](#-roadmap)
 
-**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)** · **[Plan](docs/PLAN.md)**
+**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
 
 </div>
 
@@ -204,7 +204,6 @@ ToolsBot/
 ├── eval/               # benchmarks and reports
 ├── slack/manifest.yml
 ├── tests/
-├── docs/
 └── toolsbot.yaml
 ```
 
@@ -221,8 +220,6 @@ We measure the AI, not just the demo. Results are filled in as each part ships.
 | Bug watch | Planted bugs caught | — |
 | Speed | Median time from message to PR | — |
 
-Method and datasets: [docs/PLAN.md](docs/PLAN.md#6-evaluation).
-
 ## 🗺️ Roadmap
 
 - [ ] **v0.1 · Listen.** Slack app, task detector, suggestions in threads
@@ -231,8 +228,6 @@ Method and datasets: [docs/PLAN.md](docs/PLAN.md#6-evaluation).
 - [ ] **v0.4 · Protect.** Bug watch on every PR
 - [ ] **v0.5 · Build.** Project mode: blueprint, sandbox setup, tree guard
 - [ ] **v1.0 · Team-ready.** Multi-repo support, dashboard, GitLab support
-
-Full plan: [docs/PLAN.md](docs/PLAN.md).
 
 ## ❓ FAQ
 
