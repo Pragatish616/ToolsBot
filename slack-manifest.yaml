@@ -1,0 +1,46 @@
+# Paste this at https://api.slack.com/apps -> Create New App -> From a manifest
+display_information:
+  name: ToolsBot
+  description: AI teammate that turns requests into PRs, Docker environments and prototypes, one tap from approval.
+  background_color: "#1f2937"
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: ToolsBot
+    always_online: true
+  slash_commands:
+    - command: /toolsbot
+      description: Status, memory, knowledge, brain switch and more
+      usage_hint: "status | ask <question> | memory | forget <id> | brain ollama|claude|openai | help"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - groups:history
+      - groups:read
+      - im:history
+      - im:read
+      - im:write
+      - chat:write
+      - reactions:write
+      - commands
+      - users:read
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_home_opened
+      - app_mention
+      - message.channels
+      - message.groups
+      - message.im
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

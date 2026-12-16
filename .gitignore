@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+toolsbot.yaml
+.toolsbot/
+knowledge/*
+!knowledge/README.md
+.pytest_cache/
+.ruff_cache/

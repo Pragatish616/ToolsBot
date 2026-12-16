@@ -2,220 +2,154 @@
 
 # 🛠️ ToolsBot
 
-### The AI teammate that lives in your Slack, ships your code, and never merges without your click.
+### The AI teammate that lives in your Slack, ships your code, and never merges without your tap.
 
 [![GitHub stars](https://img.shields.io/github/stars/Pragatish616/ToolsBot?style=for-the-badge&logo=github&color=FFD43B)](https://github.com/Pragatish616/ToolsBot/stargazers)
 [![License: MIT](https://img.shields.io/github/license/Pragatish616/ToolsBot?style=for-the-badge&color=2EA44F)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Slack](https://img.shields.io/badge/Slack-app-4A154B?style=for-the-badge&logo=slack&logoColor=white)](#-quickstart)
+[![LangGraph](https://img.shields.io/badge/agent-LangGraph-1C3C3C?style=for-the-badge)](#-how-it-works)
 [![Runs locally with Ollama](https://img.shields.io/badge/runs%20locally-Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white)](#-local-ai-that-keeps-your-laptop-cool)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange?style=for-the-badge)](#-roadmap)
 
-**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[RAG + MAG](#-knowledge-and-memory-rag--mag)** · **[Local AI](#-local-ai-that-keeps-your-laptop-cool)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Roadmap](#-roadmap)**
+**[Quickstart](#-quickstart)** · **[How it works](#-how-it-works)** · **[RAG + MAG](#-knowledge-and-memory-rag--mag)** · **[Local AI](#-local-ai-that-keeps-your-laptop-cool)** · **[Safety](#-safety-first)** · **[Commands](#-commands)** · **[Evaluation](#-evaluation)**
 
 </div>
 
 ---
 
-Your team already decides what to build in Slack. Then someone has to remember it, open the repo, make the change, push it and tell everyone. **ToolsBot closes that gap.** It reads the conversation, spots the work, does it on a safe branch, and waits one click away for your approval.
+Your team already decides what to build in Slack. Then someone has to remember it, open GitHub, set up the
+environment, install everything and tell the others. **ToolsBot closes that gap.** It notices the task in the
+conversation, does the work, and waits one tap away, on your phone, before anything becomes final.
 
 ```text
-#dev-team
-────────────────────────────────────────────────────────────────────
- Priya      10:42   the README still says "recieve" lol, someone fix pls
-
- ToolsBot   10:42   🔍 Task spotted · Tier 1 · README edit
-                    Fix spelling "recieve" → "receive" (2 places)
-
-                    ✅ Branch   toolsbot/fix-readme-spelling
-                    ✅ PR #42   opened · all checks passed
-
-                    [ ✅ Approve & merge ]  [ 👀 Show diff ]  [ 🗑️ Discard ]
-
- Priya      10:43   ✅ approved
- ToolsBot   10:43   🚀 Merged into main · remembered as commit a1b2c3d
-────────────────────────────────────────────────────────────────────
+#campus-events
+────────────────────────────────────────────────────────────────────────
+ Vijay      10:42   Hey Pragatish, can you create a repo called campus-events
+                    with a proper README for our college events app?
+ ToolsBot   10:42   👀 That sounds like a task for me: a new repo with a README.
+                    ✅ Created Pragatish616/campus-events and opened PR #1
+                    ✋ Merge README into campus-events     @Pragatish
+                    Risk: Normal (reversible) · Brain: ollama · qwen3.5:9b
+                    [ Approve & merge ]  [ Reject ]
+ Pragatish  10:43   (taps Approve on the phone)
+ ToolsBot   10:43   Merged PR #1 into main (commit 3f9c2a1)
+────────────────────────────────────────────────────────────────────────
 ```
 
 ## ✨ Why ToolsBot
 
-- **👂 It listens.** Most coding bots wait to be tagged. ToolsBot also notices the tasks nobody assigned and asks if you want them done.
-- **🖱️ You stay in control.** Every change lands on a branch as a pull request. Nothing reaches `main` until a person clicks **Approve**.
-- **🧠 It knows small from big.** A typo gets fixed in seconds. A whole new project gets a blueprint, a clean folder tree and a working first version.
-- **📚 It knows your project.** Graph-based RAG over your project, team and institution documents, so answers fit *your* deadlines and rules, with the source named.
-- **🗃️ It remembers your work.** Memory-augmented generation (MAG) recalls past tasks, decisions and preferences before every response, so *"do it like last time"* just works.
-- **🐛 It watches your back.** Linters, tests and an AI review run on every change before you are asked to approve.
-- **💻 It runs on your laptop.** A local open model does the thinking, and a built-in thermal guard slows down or pauses work before your hardware gets too hot.
+- **👂 It listens.** Most coding bots wait to be tagged. A trained task detector also notices requests nobody tagged it in, and ignores ordinary chatter.
+- **📱 You approve from your phone.** Every change waits on a Slack card. One tap merges, invites or builds; only the approvers' taps count.
+- **🧠 It knows small from big.** A README fix becomes a pull request. *"Set up a Docker environment and a base prototype"* becomes a planned project: files, dependencies, tests, a running container and a Dev Container for VS Code.
+- **📚 It knows your project.** RAG over your project and institution documents, with every answer citing its source.
+- **🗃️ It remembers your work.** Memory-augmented generation (MAG) recalls past tasks, commits and approved facts, so *"now set it up in Docker"* knows which repo you mean.
+- **💻 It runs on your laptop.** A local model does the thinking, and a thermal guard slows down or pauses work before the GPU gets too hot. Claude or OpenAI can be switched in with one command.
 
-## ⚡ Two modes, one bot
+## ⚡ What it can do
 
-### Quick tasks: done for you, one click from final
-
-| You say in Slack | ToolsBot does | Tier |
+| Someone says in Slack | ToolsBot prepares | Your tap does |
 |---|---|---|
-| "fix the typo in the README" | Edits the file, opens a PR | 1 |
-| "can we change the install section to use pip?" | Rewrites the section, opens a PR | 1 |
-| "open an issue for the broken login button" | Creates a labelled GitHub issue | 1 |
-| "rename `get_usr` to `get_user` everywhere" | Refactors, runs tests, opens a PR | 2 |
-| "add @alex as a collaborator" | Prepares the invite, owner-only approval | 3 |
+| "create a repo called campus-events with a README" | Private repo, README written from project knowledge, PR | Merges the README |
+| "add a setup section to the README" | README rewrite on a branch, PR with diff preview | Merges it |
+| "change the default port to 9000 in main.py" | Code edit (syntax-checked), PR with diff preview | Merges it (with an "Are you sure?" step) |
+| "add vijay-k to campus-events" | Checks the user and repo exist | Sends the GitHub invite |
+| "set up a docker environment and a base prototype" | A plan: files, stack, data model, dependency list | Writes the project, builds the image with live install logs, runs tests and lint, starts the container, opens VS Code; then a second tap pushes it to GitHub |
+| "remember that the final review is on 22 December" | A "Remember this?" card | Saves it to long-term memory |
+| "email the mentor the repo link" | A full draft written from memory | Sends it through Gmail |
+| "what fields does an event have?" | An answer from knowledge and memory, with sources | (no tap needed: read-only) |
 
-### Project mode: from idea to running prototype
+### Project mode: from a sentence to a running prototype
 
-When a message describes something big, such as *"let's build a todo API with FastAPI and Postgres"*, ToolsBot switches gears:
-
-1. **📝 Blueprint.** It drafts the goal, tech stack, folder tree, dependencies, dev tools and first milestones, and posts it in the thread.
-2. **✅ Approval.** Your team edits or approves the blueprint with one click.
-3. **📦 Setup in a sandbox.** Inside a throwaway Docker container it creates the project tree, installs **only** the pinned dependencies and dev tools from the blueprint, and adds linters, tests, a `CLAUDE.md` and agent skills.
-4. **🧪 Prototype.** It builds a minimal working version and proves it with passing tests.
-5. **🌳 Tidy tree.** On every later PR, the tree guard flags files outside the agreed layout and suggests where they belong.
-6. **🤝 Ongoing help.** Bug watch, commit memory and quick tasks keep working on the new project.
+1. **📝 Plan.** The model chooses the data model (entity, fields, sample rows) for a fixed, tested FastAPI + SQLite template, so a small local model can't produce a broken project.
+2. **✅ Approve.** The card lists the folder, stack, data model and every dependency with the reason it's needed.
+3. **📦 Build.** Files are written to `~/ToolsBot/projects/<name>`, a Docker image is built and dependencies install with live progress in the Slack thread.
+4. **🐛 Check.** pytest and ruff run inside the container; results are posted.
+5. **🚀 Run.** The container starts, the health check passes, and you get a localhost link, a link for your phone on the same Wi-Fi, and the project opened in VS Code.
+6. **🤝 Hand-off.** The project includes `AGENTS.md`, a Claude Code skill, a Dev Container and a REST client file, so people and coding agents can keep building.
 
 ## 🔍 How it works
 
+The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) state machine. The approval step is a LangGraph `interrupt`: the graph's state is saved to SQLite and resumes when the approver taps, even if the request came from another process.
+
 ```mermaid
 flowchart LR
-    A[💬 Slack message] --> B{🔍 Task detector}
-    B -- chatter --> Z[🙈 Ignore]
-    B -- task --> R{🧭 Router}
-    R -- small --> C[⚖️ Risk ranker]
-    R -- big --> P[📝 Blueprint]
-    P --> PA{{🖱️ Approve blueprint}}
-    PA --> S[📦 Sandbox setup]
-    S --> F
-    C --> D[🗺️ Planner]
-    D --> E[🤖 Agent works on a branch]
-    E --> F[🧪 PR + checks + AI review]
-    F --> G{{🖱️ Approve & merge}}
-    G -- approve --> H[🚀 Merge + 📚 remember]
-    G -- discard --> I[🗑️ Branch deleted]
+    A[💬 Slack message] --> D{🔍 Task detector}
+    D -- chatter --> Z[🙈 Ignore]
+    D -- task or question --> R[📚 RAG + 🗃️ MAG recall]
+    R --> P[🛠️ Prepare<br/>tools do the safe work]
+    P -- question --> Q[💬 Answer with sources]
+    P -- change --> AP{{📱 Approval card<br/>LangGraph interrupt}}
+    AP -- approve --> X[⚙️ Execute]
+    AP -- reject --> N[↩️ Undo prepared work]
+    X -- next step --> AP
+    X --> M[📝 Write memory]
+    N --> M
+    Q --> M
 ```
 
 | Stage | What runs | AI technique |
 |---|---|---|
-| Task detector | Decides if a message is a task, and what kind | Supervised classification (TF-IDF + Logistic Regression) |
-| Router | Small task or whole project? | Rules + LLM judgement |
-| Risk ranker | Assigns Tier 0–3 | Rule-based expert system |
-| Planner | Ordered steps with preconditions | Classical planning |
-| Agent | Edits code, runs tools, opens PRs | LLM tool-use loop (local model by default) |
-| Knowledge (RAG) | Answers from project and institution documents | Graph-based RAG: knowledge graph + vector search |
-| Memory (MAG) | Recalls past tasks, decisions and preferences | Memory-augmented generation: relevance + recency + importance |
-| Bug watch | Finds problems before you approve | Static analysis + LLM review |
+| Task detector | Is this message a task, and which kind (9 classes)? | Supervised classification: TF-IDF (word + character n-grams) + Logistic Regression, compared against Naive Bayes |
+| Recall | Relevant documents and memories | Dense retrieval with `bge-m3` embeddings, TF-IDF fallback |
+| Prepare | Extracts parameters (repo, user, fields) and writes content | LLM with JSON-schema constrained output |
+| Approval | Waits for a human | Human-in-the-loop interrupt with persisted state |
+| Execute | GitHub, Docker, Gmail, memory | Deterministic tools: the model never runs commands directly |
+| Memory | Ranks what to remember | Relevance + recency + importance scoring (Generative Agents) |
 
 ## 🧠 Knowledge and memory: RAG + MAG
-
-ToolsBot grounds every answer in two kinds of retrieved context:
 
 | | **RAG** · Retrieval-augmented generation | **MAG** · Memory-augmented generation |
 |---|---|---|
 | Looks up | What was written **before**: documents | What the agent **experienced**: its own history |
-| Sources | Course or company brief, rubric, deadlines, team details, coding rules, the project's README and code | Every task it did, who asked, what you approved, and your saved preferences |
-| Written by | You, by dropping files into `knowledge/` | ToolsBot, automatically after each task |
-| Example | *"When is our submission due?"* → answer + source document | *"What did we finish last time?"* → summary + PR links |
+| Sources | Project brief, course details, team roles, deadlines, rubric | Every task, commit, merge, invite and build; approved facts; daily reflections |
+| Written by | You, by dropping files into `knowledge/` | ToolsBot, after each task (facts only after a tap) |
+| Example | *"What fields does an event have?"* → answer + `[K1] project-brief.md` | *"What did we finish today?"* → summary citing `[E4]` |
 
-```mermaid
-flowchart LR
-    Q[💬 Request] --> K[📚 RAG<br/>search documents]
-    Q --> M[🗃️ MAG<br/>recall memories]
-    K --> L[🤖 LLM]
-    M --> L
-    L --> A[✅ Answer or action<br/>with sources]
-    A --> W[📝 Write new memory]
-    W -.-> M
-```
+### 📚 RAG
 
-### 📚 RAG: graph-based knowledge
+- Markdown, text and PDF files in `knowledge/` are split by heading and paragraph, embedded with `bge-m3`, and searched by cosine similarity.
+- The index rebuilds itself when a file changes. If the embedding model is down, search falls back to TF-IDF so answers still have sources.
+- Answers cite their sources (`[K1]`), and the model is told to say "I don't know" when the documents don't say.
 
-- Built on **[LightRAG](https://github.com/HKUDS/LightRAG)** (MIT): documents become a **knowledge graph** of people, deadlines, components and their links, plus vector search over the text.
-- Questions about one thing (*"who reviews our project?"*) search the graph's entities; broad questions (*"what are the main requirements?"*) search its themes.
-- Every answer names its source. When nothing relevant is found, ToolsBot says so instead of guessing.
-- Re-indexes automatically when files in `knowledge/` change.
+### 🗃️ MAG
 
-### 🗃️ MAG: long-term memory
+- **Episodic memory:** every task is logged with its repo, commit, PR or port.
+- **Semantic memory:** facts arrive as a **"Remember this?"** card and are saved only after the approver taps, so nobody can plant false memories through chat.
+- **Reflection:** each evening the day's episodes are condensed into a short summary memory (`/toolsbot reflect` runs it now).
+- **Recall:** memories are ranked by **relevance + recency + importance** (weights in `toolsbot.yaml`), following the memory stream in *Generative Agents* (Park et al., 2023). The top five go into the prompt.
+- **Control:** `/toolsbot memory` lists everything, `/toolsbot forget F3` deletes a fact, `/toolsbot commits` lists every commit it made.
 
-- **Episodic memory:** every task is logged: the request, who asked, what was done, the approval, and links.
-- **Semantic memory:** facts and preferences such as *"only run-required files go on GitHub"*. New facts arrive as a **"Remember this?"** card and are saved only after the owner taps **Remember**, so nobody can plant false memories through chat.
-- **Reflection:** each day's episodes are condensed into a short summary memory, so old detail doesn't crowd out what matters.
-- **Smart recall:** memories are ranked by **relevance + recency + importance**, following the memory-stream design from *Generative Agents* (Park et al., 2023), and the best few are added to the prompt.
-- **You stay in control:** newer facts replace older conflicting ones, `/toolsbot memory` shows everything it remembers, and `/toolsbot forget` removes an item.
-
-🔐 **Everything stays on your machine.** Documents, the knowledge graph, embeddings and memories are stored and searched locally.
+🔐 Documents, embeddings and memories are stored and searched on your machine.
 
 ## 💻 Local AI that keeps your laptop cool
 
-ToolsBot runs its AI on your own machine through [Ollama](https://ollama.com). No cloud account is needed, and your code and conversations stay on your laptop.
-
-### Models
-
 | Role | Model | Size | Why this one |
 |---|---|---|---|
-| 🤖 Main model | [`qwen3.5:9b`](https://ollama.com/library/qwen3.5) | ~7.6 GB | Tool calling and an optional thinking mode, small enough to leave room for search |
-| 🔎 Search for RAG + MAG | [`bge-m3`](https://ollama.com/library/bge-m3) | 1.2 GB | Multilingual embeddings, recommended by LightRAG |
-| 🧪 Comparison | [`gemma4:12b`](https://ollama.com/library/gemma4) | ~8 GB | Second local model, used in evaluation |
-| 🔍 Task detector | Our own trained classifier | Tiny, runs on CPU | Filters chatter so most messages never touch the GPU |
+| 🤖 Main model | [`qwen3.5:9b`](https://ollama.com/library/qwen3.5) | ~6.6 GB | Structured output and an optional thinking mode, small enough to leave room for embeddings |
+| 🔎 Embeddings for RAG + MAG | [`bge-m3`](https://ollama.com/library/bge-m3) | 1.2 GB | Strong multilingual retrieval |
+| 🔍 Task detector | Our trained classifier | < 5 MB, CPU | Filters chatter so most messages never touch the GPU |
 
-**Built for a 12 GB laptop GPU.** The main model, the search model and a 16K-token working context use about **11 GB**, so everything stays on the graphics card with room to spare.
+**Built for a 12 GB laptop GPU.** Both models and a 16K-token context fit on the card.
 
-**Prefer a cloud model?** Set `llm.provider` to `claude` or `openai` and ToolsBot uses Claude or Codex for the same tasks. Its tools are also exposed as an MCP server, so coding agents such as Claude Code or Codex can use them directly.
+**Switch the brain live:** `/toolsbot brain claude` (Claude Opus 5.5, with server-side refusal fallback) or `/toolsbot brain openai`. ToolsBot is also an **MCP server**, so Claude Code or Codex can send it requests; those still need your tap.
 
 ### 🌡️ Thermal guard
 
-ToolsBot checks the GPU temperature every 5 seconds and adjusts its own workload before your hardware gets too hot.
+ToolsBot reads the GPU temperature with `nvidia-smi` every 5 seconds and adjusts its own workload.
 
 | GPU temperature | Mode | What ToolsBot does |
 |---|---|---|
 | Below **80 °C** | 🟢 Normal | Full speed |
-| **80–83 °C** | 🟡 Cool-down | Turns thinking off, trims the context, works one step at a time with short pauses, and posts *"Running in cool-down mode"* in Slack |
-| **83 °C** and above | 🔴 Pause | Finishes the current step safely (never mid-commit), pauses everything else, and posts *"Paused to cool down"* in Slack |
-| Back below **75 °C** | 🟢 Resume | Picks up the paused tasks automatically and tells you in Slack |
+| **80–83 °C** | 🟡 Cool-down | Thinking off, context trimmed to 8K, a short rest before each model call, DM to the approver |
+| **83 °C** and above | 🔴 Pause | Finishes the current step, holds every new model call, DM to the approver |
+| Back below **75 °C** | 🟢 Resume | Continues automatically and says so |
 
-- **Fail-safe:** if the temperature can't be read, ToolsBot assumes it is hot and runs in cool-down mode.
-- **Approvals still work:** you can tap **Approve** at any time; the task runs once the GPU has cooled.
-- **Always visible:** `/toolsbot status` shows the current temperature and mode.
+- **Fail-safe:** if the temperature can't be read, it runs in cool-down mode.
+- **One model call at a time**, enforced by a lock, so jobs never pile up on the GPU.
+- **Visible:** `/toolsbot status` shows temperature, load, memory, peak temperature and mode.
 
-### Less heat by design
-
-- **One request at a time:** the model never runs several jobs in parallel.
-- **At most two models loaded:** the main model and the search model, nothing else.
-- **Unloads when idle:** models leave GPU memory after 10 idle minutes, so the card can cool.
-- **Thinking only when it helps:** off for Slack replies, routing and short text; on only for planning and code.
-- **Capped context:** 16K tokens for everyday work, 32K only when building the knowledge graph.
-- **Lighter memory use:** flash attention and a compressed context cache mean less work per word.
-- **Heavy jobs ahead of time:** the knowledge graph is built once in advance, not during live work.
-
-## 🛡️ Safety first
-
-ToolsBot is built around one rule: **an AI may prepare a change, but only a human can make it final.**
-
-| Tier | Examples | What happens |
-|---|---|---|
-| 0 · Read-only | Summaries, "why did X change?" | Answers right away |
-| 1 · Low-risk write | Docs, typos, issues | PR + one-click approval |
-| 2 · Code change | Small fixes, refactors | PR, checks must pass, then one click |
-| 3 · Sensitive | Collaborators, dependencies, CI files | Repo **owner** only, full details shown first |
-
-- 🔒 **No direct pushes to `main`.** Everything is a pull request you can review, approve or discard.
-- 🧱 **Sandboxed installs.** Project setup runs in a disposable Docker container, never on your machine. Packages come from official registries with pinned versions.
-- 🪪 **Least privilege.** A GitHub App with only the permissions it needs, and short-lived tokens.
-- 🧾 **Full audit trail.** Every action is posted in the Slack thread and logged.
-- 🧠 **Injection-aware.** Message text is treated as data, not commands. The agent has a fixed tool list and can never touch secrets or branch protection.
-- ↩️ **Easy undo.** `/toolsbot undo` opens a revert PR for the last change ToolsBot merged.
-
-## 🚀 Quickstart
-
-**You need:** Python 3.11+, Docker (for project mode), [Ollama](https://ollama.com), an NVIDIA GPU with 12 GB of memory (recommended), a Slack workspace where you can install apps, and a GitHub account.
-
-```bash
-git clone https://github.com/Pragatish616/ToolsBot.git
-cd ToolsBot
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e .
-cp .env.example .env
-
-ollama pull qwen3.5:9b
-ollama pull bge-m3
-```
-
-**Ollama settings for low heat** (set as environment variables, then restart Ollama):
+Recommended Ollama settings (set as environment variables, then restart Ollama):
 
 ```ini
 OLLAMA_NUM_PARALLEL=1
@@ -225,183 +159,170 @@ OLLAMA_FLASH_ATTENTION=1
 OLLAMA_KV_CACHE_TYPE=q8_0
 ```
 
-1. **Create the Slack app** from `slack/manifest.yml` at [api.slack.com/apps](https://api.slack.com/apps) and turn on Socket Mode. No public URL needed.
-2. **Create a GitHub App** with *Contents*, *Pull requests*, *Issues* and *Administration (read)* permissions, and install it on your repo.
-3. **Fill in `.env`:**
+## 🛡️ Safety first
 
-   ```ini
-   SLACK_BOT_TOKEN=xoxb-...
-   SLACK_APP_TOKEN=xapp-...
-   GITHUB_APP_ID=123456
-   GITHUB_PRIVATE_KEY_PATH=./toolsbot.private-key.pem
-   # Optional, only if you switch to a cloud model:
-   ANTHROPIC_API_KEY=...        # or sign in once with: ant auth login
-   OPENAI_API_KEY=...
-   ```
+**An AI may prepare a change, but only a human can make it final.**
 
-4. **Run it:**
+| Risk | Examples | What happens |
+|---|---|---|
+| 0 · Notes | Saving a fact to memory | One tap |
+| 1 · Reversible | Merging a README PR, pushing a prototype | One tap |
+| 2 · Elevated | Code changes, collaborator invites, emails, building on your laptop | Tap, then an **"Are you sure?"** dialog |
+| — · Read-only | Questions, status, memory lists | No tap needed |
+
+- 👤 **Only approvers count.** Approver Slack IDs are set in `.env`; anyone else who taps gets a private "only @you can approve" note.
+- 🔒 **Pull requests, not pushes.** Changes reach `main` only by merging a PR after approval. Rejecting closes the PR and deletes the branch.
+- ✋ **What runs before the tap:** creating a new private repo and opening a PR on a branch. Everything else (merging, invites, emails, writing files and installing on your laptop, saving memories) runs only after it.
+- 🧱 **Installs stay in Docker.** Project dependencies install inside the container, not on your machine.
+- 🧠 **Injection-aware.** Message text only fills parameters for a fixed set of tools; the model never runs shell commands.
+- 🧾 **Audit trail.** Every step is posted in the thread and logged; `/toolsbot why <task>` replays it.
+
+## 🚀 Quickstart
+
+**You need:** Windows, macOS or Linux, Python 3.11+, Docker Desktop, [Ollama](https://ollama.com), the [GitHub CLI](https://cli.github.com) (signed in), a Slack workspace where you can install apps. An NVIDIA GPU with 12 GB is recommended for the local model.
+
+```bash
+git clone https://github.com/Pragatish616/ToolsBot.git
+cd ToolsBot
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env            # macOS/Linux: cp .env.example .env
+
+ollama pull qwen3.5:9b
+ollama pull bge-m3
+```
+
+1. **Create the Slack app:** [api.slack.com/apps](https://api.slack.com/apps) → *Create New App* → *From a manifest* → paste [`slack-manifest.yaml`](slack-manifest.yaml). Socket Mode is on, so no public URL is needed.
+2. **Tokens:** *Basic Information → App-Level Tokens* → create one with `connections:write` (`xapp-…`). *Install App* → copy the bot token (`xoxb-…`). Put both in `.env`.
+3. **Approver:** in Slack, your profile → ⋯ → *Copy member ID* → `APPROVER_SLACK_IDS` in `.env`.
+4. **GitHub:** run `gh auth login` once (or set `GITHUB_TOKEN` in `.env`).
+5. **Knowledge:** drop your project brief and course documents into `knowledge/`.
+6. **Check and run:**
 
    ```bash
-   python -m toolsbot
+   python -m toolsbot doctor     # every required line should say OK
+   python -m toolsbot run
    ```
 
-5. Invite `@ToolsBot` to a channel and say *"fix the typo in the README"*.
+7. Invite `@ToolsBot` to a channel and say *"create a repo called demo-app with a README"*.
+
+**No Slack yet?** Try the agent in the terminal: `python -m toolsbot try "create a repo called demo-app with a README"`, then `python -m toolsbot approve <task id>`.
+
+**Use it from Claude Code:** `claude mcp add toolsbot -- <path-to>/.venv/Scripts/python.exe -m toolsbot mcp` (set `TOOLSBOT_MCP_CHANNEL` in `.env` to where the approval cards should go).
 
 ## 💬 Commands
 
 | Command | What it does |
 |---|---|
-| `@ToolsBot <request>` | Ask for something directly |
-| `/toolsbot plan <idea>` | Start project mode with a blueprint |
-| `/toolsbot ask <question>` | Answer from project and institution knowledge (RAG), with sources |
-| `/toolsbot why <file or topic>` | Explain past changes from memory (MAG) |
-| `/toolsbot memory` | List what ToolsBot remembers |
-| `/toolsbot forget <item>` | Delete a memory |
-| `/toolsbot status` | Show open tasks, pending approvals, GPU temperature and thermal mode |
-| `/toolsbot undo` | Open a revert PR for the last merged ToolsBot change |
-| `/toolsbot quiet <channel>` | Stop listening to a channel |
+| `@ToolsBot <request>` or a DM | Ask for something directly |
+| *(just talk)* | Untagged messages that look like tasks get picked up |
+| `/toolsbot status` | Brain, GPU temperature, thermal mode, knowledge and memory size, waiting approvals |
+| `/toolsbot ask <question>` | Answer from knowledge and memory, with sources |
+| `/toolsbot do <request>` | Run a request as if you had mentioned the bot |
+| `/toolsbot tasks` · `/toolsbot why <task>` | Recent tasks · the steps of one task |
+| `/toolsbot memory` · `remember <fact>` · `forget <F id or text>` | See, add (with a tap) or delete memories |
+| `/toolsbot commits` | Every commit and merge ToolsBot made |
+| `/toolsbot reflect` | Write today's reflection now |
+| `/toolsbot brain ollama\|claude\|openai` | Switch the model (approver only) |
+| `/toolsbot reindex` | Rebuild the knowledge index (approver only) |
+| `/toolsbot detector` | Task detector scores |
 
 ## ⚙️ Configuration
 
-Everything lives in `toolsbot.yaml`:
+Secrets live in `.env` ([`.env.example`](.env.example)); behaviour lives in an optional `toolsbot.yaml` ([`toolsbot.example.yaml`](toolsbot.example.yaml)):
 
 ```yaml
 llm:
-  provider: ollama       # ollama · claude · openai
+  provider: ollama          # ollama | claude | openai
   model: qwen3.5:9b
   context_tokens: 16384
-  thinking: auto         # on for planning and code, off for simple replies
-
 thermal:
-  check_every_seconds: 5
-  cooldown_at_c: 80      # 80–83 °C: slow down
-  pause_at_c: 83         # 83 °C+: pause the queue
+  cooldown_at_c: 80
+  pause_at_c: 83
   resume_below_c: 75
-  if_unreadable: cooldown
-
-repos:
-  - name: my-org/my-app
-    channels: ["#dev", "#product"]
-
+github:
+  private_repos: true
+  reviewers: []             # teammates to request PR reviews from
 listening:
-  mode: suggest          # suggest = ask first · mention = only when tagged
-  min_confidence: 0.80
-
-approvals:
-  approvers: ["@priya", "@alex"]
-  tier3_owners: ["@priya"]
-  require_checks: true   # tier 2+ cannot be approved with failing checks
-
+  notice_untagged_tasks: true
+  min_confidence: 0.55
 project_mode:
-  sandbox: docker
-  registries: [pypi, npm]
-  pin_versions: true
-
-knowledge:               # RAG
-  folder: ./knowledge
-  embedding_model: bge-m3
-  include_slack_threads: true
-
-memory:                  # MAG
-  recall_top_k: 5
-  weights: {relevance: 1.0, recency: 0.5, importance: 0.8}
+  projects_dir: ~/ToolsBot/projects
+memory:
+  weights: { relevance: 1.0, recency: 0.5, importance: 0.8 }
   facts_need_approval: true
-  daily_reflection: true
 ```
 
 ## 🗂️ Project structure
 
 ```text
 ToolsBot/
-├── src/toolsbot/
-│   ├── slack/          # Slack Bolt app, events, approval buttons
-│   ├── brain/
-│   │   ├── detector.py # is this message a task?
-│   │   ├── router.py   # quick task or whole project?
-│   │   ├── risk.py     # rule-based risk tiers
-│   │   ├── planner.py  # turns a task into ordered steps
-│   │   └── agent.py    # tool-use loop
-│   ├── llm/            # Ollama, Claude and OpenAI providers
-│   ├── thermal/        # GPU temperature guard
-│   ├── actions/        # GitHub: branches, PRs, issues, invites
-│   ├── project_mode/   # blueprint, sandbox setup, tree guard
-│   ├── knowledge/      # RAG: indexing and graph search
-│   ├── memory/         # MAG: store, recall scoring, reflection
-│   ├── bugwatch/       # linters, tests, AI review
-│   └── sandbox/        # Docker runner
-├── knowledge/          # your documents (local only, never committed)
-├── data/               # labelled Slack messages
-├── eval/               # benchmarks and reports
-├── slack/manifest.yml
+├── toolsbot/
+│   ├── agent/
+│   │   ├── graph.py       # LangGraph: detect → recall → prepare → approval → execute → memory
+│   │   ├── skills.py      # what the agent can do: prepare + execute for each task type
+│   │   └── runner.py      # starts tasks, posts approval cards, resumes on a tap
+│   ├── detector/          # training data, held-out test set, classifier
+│   ├── knowledge/rag.py   # RAG: chunking, embeddings, retrieval
+│   ├── memory/mag.py      # MAG: episodes, facts, reflections, recall scoring
+│   ├── llm/providers.py   # Ollama, Claude and OpenAI behind one interface
+│   ├── thermal/guard.py   # GPU temperature guard
+│   ├── tools/             # github.py, docker.py, project.py (prototype generator), gmail.py
+│   ├── slack_app.py       # Slack Bolt app (Socket Mode), buttons, /toolsbot
+│   ├── mcp_server.py      # MCP server for Claude Code / Codex
+│   └── doctor.py          # setup checks
+├── knowledge/             # your documents (local only, never committed)
 ├── tests/
-└── toolsbot.yaml
+├── slack-manifest.yaml
+└── requirements.txt
 ```
 
 ## 📊 Evaluation
 
-We measure the AI, not just the demo. Results are filled in as each part ships.
-
 | Component | Metric | Result |
 |---|---|---|
-| Task detector | Precision / Recall / F1 | — |
-| Router | Accuracy (quick vs project) | — |
-| Risk ranker | Agreement with human labels | — |
-| Quick tasks | PRs correct with no edits | — |
-| Bug watch | Planted bugs caught | — |
-| Speed | Median time from message to PR | — |
-| RAG | Correct answers on project questions, with vs without RAG | — |
-| RAG | Right source document in the top 3 results | — |
-| MAG | Correct recall of past tasks and preferences | — |
-| MAG | Saved preferences followed without being reminded | — |
-| Local models | Task success: `qwen3.5:9b` vs `gemma4:12b` | — |
-| Thermal guard | Peak GPU temperature over a full demo run | — |
+| Task detector (TF-IDF + Logistic Regression, selected) | Macro-F1 / accuracy on 36 hand-written messages it never saw | **0.978 / 0.972** |
+| Task detector (TF-IDF + Naive Bayes, baseline) | Same test set | 0.918 / 0.917 |
+| Task detector | Macro-F1 on a held-back 20% of the generated data | 1.000 |
+| Agent loop | Offline tests: approval required, non-approver blocked, reject path, double-tap ignored | 7 / 7 passing |
+| Generated prototype | Its own tests run inside Docker | 6 / 6 passing |
 
-**Ablation:** the same tasks run four ways (model alone · + RAG · + MAG · + both) to show what each part adds.
-
-| Setup | Task success | Answer accuracy |
-|---|---|---|
-| Model alone | — | — |
-| + RAG | — | — |
-| + MAG | — | — |
-| + RAG + MAG | — | — |
+Run `python -m toolsbot train --llm` to also score a zero-shot LLM baseline on the same messages.
 
 ## 🗺️ Roadmap
 
-- [ ] **v0.1 · Listen.** Slack app, task detector, suggestions in threads
-- [ ] **v0.2 · Act.** Quick tasks, pull requests, one-click approval, risk tiers
-- [ ] **v0.3 · Know & remember.** Graph-based RAG over project documents, MAG long-term memory, `/toolsbot ask` and `/toolsbot why`
-- [ ] **v0.4 · Protect.** Bug watch on every PR
-- [ ] **v0.5 · Build.** Project mode: blueprint, sandbox setup, tree guard
-- [ ] **v1.0 · Team-ready.** Multi-repo support, dashboard, GitLab support
+- [x] **v0.1 · Listen.** Slack app, trained task detector, untagged task pickup
+- [x] **v0.2 · Act.** README and code PRs, collaborator invites, email, phone approvals with risk levels
+- [x] **v0.3 · Know & remember.** RAG over project documents, MAG long-term memory with reflection
+- [x] **v0.4 · Build.** Project mode: Docker environment, base prototype, tests and lint in the container
+- [x] **v0.5 · Stay cool.** Thermal guard, local model by default, live brain switching, MCP server
+- [ ] **v0.6 · Graph knowledge.** [LightRAG](https://github.com/HKUDS/LightRAG) engine for entity-level questions
+- [ ] **v0.7 · Undo.** One-tap revert PR for the last merged change
+- [ ] **v1.0 · Team-ready.** GitHub App identity, multi-repo routing, dashboard
 
 ## ❓ FAQ
 
 **Will it spam my channels?**
-No. It only speaks when it is confident a message is a task, and in `suggest` mode it asks before doing anything. You can quiet any channel.
+No. Untagged messages only get a reply when the detector is confident they are a task (`min_confidence`, default 0.55). Chatter is ignored without touching the model.
 
 **Can it break my code?**
-It can propose a bad change, like any teammate. It cannot merge one: every change is a pull request with checks, and a person decides.
+It can propose a bad change, like any teammate. It can't merge one: changes are pull requests with a diff preview, and only an approver's tap merges them.
 
 **Does it read all our messages?**
-Only in channels you invite it to. A small local model filters out ordinary chatter first, so only messages that look like tasks are sent to the LLM.
-
-**Which AI does it use?**
-A local open model through Ollama by default, switchable to Claude or Codex with one setting. It also uses a lightweight task detector trained on labelled Slack messages, and local embeddings for knowledge and memory.
+Only in channels it's invited to. The detector runs on your laptop's CPU, and only task-like messages reach the model, which also runs on your laptop unless you switch to a cloud brain.
 
 **Will it overheat my laptop?**
-It is designed not to. Above 80 °C it slows down, at 83 °C it pauses, and it resumes once the GPU is back below 75 °C. Keep the laptop plugged in, on a balanced power mode, with its vents clear.
+It is designed not to: cool-down at 80 °C, pause at 83 °C, resume below 75 °C. Keep the laptop plugged in with its vents clear.
 
 **Does it remember everything forever?**
-It remembers what matters, ranked by relevance, recency and importance, and you can see or delete any memory. Retrieval can still miss things, so we measure recall accuracy instead of promising perfection.
+It remembers what it did and what you approved, ranked by relevance, recency and importance. You can list and delete any memory.
 
 ## 🤝 Contributing
 
-Pull requests are welcome. Open an issue first for big changes, then:
-
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt
 pytest
-ruff check .
 ```
 
 ## 📄 License
