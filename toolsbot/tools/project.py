@@ -64,8 +64,9 @@ def normalize_spec(spec: dict, fallback_name: str = "project") -> dict:
     for row in (spec.get("sample_rows") or [])[:5]:
         if isinstance(row, dict):
             samples.append({f["name"]: row.get(f["name"]) for f in fields})
-        elif isinstance(row, list):
-            by_name = dict(zip(raw_fields, row))
+        elif isinstance(row, (list, str)):
+            values = [v.strip() for v in row.split("|")] if isinstance(row, str) else row
+            by_name = dict(zip(raw_fields, values))
             samples.append({f["name"]: by_name.get(f["name"]) for f in fields})
     return {
         "project_name": name,
@@ -419,7 +420,7 @@ select = ["E", "F", "W", "B", "UP", "I"]
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --retries 10 --timeout 60 -r requirements.txt
 COPY . .
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"

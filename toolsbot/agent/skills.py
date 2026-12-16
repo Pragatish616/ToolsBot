@@ -9,11 +9,12 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Callable
 
 from ..config import settings
-from ..llm.providers import complete, model_name, provider
+from ..llm.providers import LLMError, complete, model_name, provider
 from ..memory import mag
 from ..tools import docker, github, gmail, project
 from ..ui import sink
@@ -39,7 +40,7 @@ def live(st: dict, first: str) -> Callable[[str], None]:
     ts = say(st, first)
 
     def upd(text: str) -> None:
-        sink().update(st["channel"], ts, text, throttle=1.2)
+        sink().update(st["channel"], ts, text)
     return upd
 
 
@@ -48,12 +49,14 @@ def brain() -> str:
 
 
 def ctx_block(st: dict) -> str:
-    parts = []
+    parts = [f"TODAY: {time.strftime('%A %d %B %Y')}"]
     if st.get("knowledge"):
         parts.append("KNOWLEDGE (project and institution documents):\n" + st["knowledge"])
     if st.get("memories"):
         parts.append("MEMORY (past work, facts, reflections):\n" + st["memories"])
-    return "\n\n".join(parts) or "(no knowledge or memory found)"
+    if len(parts) == 1:
+        parts.append("(no knowledge or memory found)")
+    return "\n\n".join(parts)
 
 
 def clean_repo(name: str | None) -> str | None:
@@ -80,6 +83,17 @@ def resolve_repo(extracted: str | None, text: str) -> str | None:
     return clean_repo(extracted) or repo_from_text(text) or mag.last_repo()
 
 
+def safe_json(prompt: str, schema: dict, max_tokens: int = 400) -> dict:
+    """Parameter extraction that never crashes a task: on a bad answer, return {} and use fallbacks."""
+    try:
+        out = complete(prompt, schema=schema, max_tokens=max_tokens)
+        return out if isinstance(out, dict) else {}
+    except LLMError as e:
+        if "JSON" in str(e):
+            return {}
+        raise
+
+
 def obj(props: dict, required: list[str] | None = None) -> dict:
     return {"type": "object", "properties": props, "required": required or list(props),
             "additionalProperties": False}
@@ -99,7 +113,9 @@ def answer(st: dict) -> dict:
     text = complete(
         f"{ctx_block(st)}\n\nMessage from <@{st['user']}>: {st['text']}\n\n"
         "Reply helpfully. When you use a knowledge or memory item, cite its tag like [K1] or [E3].",
-        system=SYSTEM, max_tokens=700, think=st["intent"] == "question")
+        system=SYSTEM, max_tokens=700)
+    if not text.strip():
+        text = "Sorry, I couldn't put together an answer to that. Could you rephrase it?"
     sources = sorted(set(re.findall(r"\[(K\d+|E\d+|F\d+|R\d+)\]", text)))
     srcs = []
     for tag in sources:
@@ -124,7 +140,8 @@ def write_readme(st: dict, repo: str, description: str, focus: str, current: str
     else:
         prompt += ("\nWrite a professional README.md for this new repository: title, one-line summary, "
                    "problem it solves, features, tech stack, getting started, team (only if known), license note. "
-                   "Use facts from KNOWLEDGE where relevant. Do not invent people, dates or links.")
+                   "Use facts from KNOWLEDGE where relevant. Do not invent people, dates, links, or files and "
+                   "scripts the repository does not contain yet.")
     out = complete(prompt + "\nReturn only the Markdown.", system=SYSTEM, max_tokens=1800)
     out = re.sub(r"^```(?:markdown|md)?\s*|\s*```$", "", out.strip())
     if not out.lstrip().startswith("#"):
@@ -133,7 +150,7 @@ def write_readme(st: dict, repo: str, description: str, focus: str, current: str
 
 
 def prep_create_repo(st: dict) -> dict:
-    p = complete(f"{ctx_block(st)}\n\nExtract the repository request from this message: {st['text']}\n"
+    p = safe_json(f"{ctx_block(st)}\n\nExtract the repository request from this message: {st['text']}\n"
                  "repo_name: short kebab-case name. description: one sentence. readme_focus: what the README "
                  "should cover.", schema=obj({"repo_name": S, "description": S, "readme_focus": S}), max_tokens=300)
     repo = clean_repo(p.get("repo_name")) or repo_from_text(st["text"]) or "new-project"
@@ -187,7 +204,7 @@ def exec_merge_pr(st: dict, d: dict, approved: bool) -> dict:
 # ---- README edit -------------------------------------------------------------------
 
 def prep_readme_edit(st: dict) -> dict:
-    p = complete(f"Extract from this request the repository name (or empty) and the change wanted.\n"
+    p = safe_json(f"Extract from this request the repository name (or empty) and the change wanted.\n"
                  f"Message: {st['text']}", schema=obj({"repo_name": S, "instruction": S}), max_tokens=200)
     repo = resolve_repo(p.get("repo_name"), st["text"])
     if not repo or not github.repo_exists(repo):
@@ -216,7 +233,7 @@ def prep_readme_edit(st: dict) -> dict:
 # ---- small code change ----------------------------------------------------------------
 
 def prep_code_change(st: dict) -> dict:
-    p = complete(f"Extract from this request the repository name (or empty), the file path mentioned (or empty) "
+    p = safe_json(f"Extract from this request the repository name (or empty), the file path mentioned (or empty) "
                  f"and the change wanted.\nMessage: {st['text']}",
                  schema=obj({"repo_name": S, "file_path": S, "instruction": S}), max_tokens=200)
     repo = resolve_repo(p.get("repo_name"), st["text"])
@@ -231,16 +248,18 @@ def prep_code_change(st: dict) -> dict:
         if match:
             path = match[0]
         else:
-            pick = complete(f"Which file should change for this request?\nRequest: {st['text']}\nFiles:\n"
+            pick = safe_json(f"Which file should change for this request?\nRequest: {st['text']}\nFiles:\n"
                             + "\n".join(files[:200]),
                             schema=obj({"file_path": {"type": "string", "enum": files[:200]}}), max_tokens=100)
-            path = pick["file_path"]
+            path = pick.get("file_path", "")
+            if path not in files:
+                return {"reply": f"Which file in `{repo}` should I change?"}
     progress = live(st, f":mag: Editing `{path}` in `{repo}`…")
     current = github.get_file(repo, path) or ""
-    out = complete(f"Apply this change to the file and return the complete new file.\nChange: "
+    out = safe_json(f"Apply this change to the file and return the complete new file.\nChange: "
                    f"{p.get('instruction') or st['text']}\nFile `{path}`:\n{current[:12000]}",
                    schema=obj({"new_content": S, "summary": S}), max_tokens=4000)
-    new = out["new_content"]
+    new = out.get("new_content", "")
     if not new.strip() or new.strip() == current.strip():
         return {"reply": f"I couldn't produce a change for `{path}`. Could you describe it more precisely?"}
     if path.endswith(".py"):
@@ -268,7 +287,7 @@ def prep_code_change(st: dict) -> dict:
 # ---- collaborator --------------------------------------------------------------------
 
 def prep_add_collaborator(st: dict) -> dict:
-    p = complete(f"Extract the GitHub username to add, the repository name (or empty) and the permission "
+    p = safe_json(f"Extract the GitHub username to add, the repository name (or empty) and the permission "
                  f"(pull = read, push = write, maintain).\nMessage: {st['text']}",
                  schema=obj({"github_username": S, "repo_name": S,
                              "permission": {"type": "string", "enum": ["pull", "push", "maintain"]}}), max_tokens=150)
@@ -308,7 +327,7 @@ SPEC_SCHEMA = obj({
     "project_name": S, "repo_name": S, "title": S, "description": S, "entity": S, "entity_plural": S,
     "fields": {"type": "array", "items": obj({"name": S, "type": {"type": "string",
                                                                   "enum": ["str", "int", "float", "bool", "date"]}})},
-    "sample_rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+    "sample_rows": {"type": "array", "items": {"type": "string"}},
 }, ["project_name", "repo_name", "title", "description", "entity", "entity_plural", "fields", "sample_rows"])
 
 
@@ -317,13 +336,17 @@ def prep_project_setup(st: dict) -> dict:
     if not ok:
         return {"reply": f":warning: I can't set up the environment yet: {info} Start Docker Desktop and ask again."}
     last = mag.last_repo()
-    spec_raw = complete(
+    spec_raw = safe_json(
         f"{ctx_block(st)}\n\nMost recent repo: {last or 'none'}\nRequest: {st['text']}\n\n"
-        "Design the base prototype as a small CRUD web app. Choose the main entity (singular, snake_case), "
-        "its plural, 3-6 fields with types (str, int, float, bool, date; the first field must be a str title "
-        "or name) and 3 realistic sample rows, each row a list of values in the same order as the fields. project_name and repo_name: kebab-case; "
-        "reuse the most recent repo when the request refers to the existing project.",
-        schema=SPEC_SCHEMA, max_tokens=900, think=False)
+        "Design the base prototype as a small CRUD web app.\n"
+        "- title: the app's product name, e.g. CampusEvents\n"
+        "- description: one sentence on what the app does for its users\n"
+        "- entity: the main thing it stores (singular, snake_case); entity_plural: its plural\n"
+        "- fields: 3-6 fields with types str, int, float, bool or date; the first field must be a str title or name\n"
+        "- sample_rows: 3 realistic rows, each ONE string with the values in field order separated by ' | '\n"
+        "- project_name and repo_name: kebab-case; reuse the most recent repo when the request refers to the "
+        "existing project.",
+        SPEC_SCHEMA, max_tokens=900)
     spec = project.normalize_spec(spec_raw, fallback_name=last or "project")
     repo = clean_repo(spec_raw.get("repo_name")) or last or spec["project_name"]
     if last and repo != last and last.replace("-", "") in st["text"].lower().replace("-", "").replace(" ", ""):
@@ -456,7 +479,7 @@ def prep_send_email(st: dict) -> dict:
     if not gmail.configured():
         return {"reply": "Gmail isn't connected yet. Add `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` to `.env`."}
     contacts = settings()["email"]["contacts"]
-    p = complete(
+    p = safe_json(
         f"{ctx_block(st)}\n\nKnown contacts: {json.dumps(contacts)}\nRequest: {st['text']}\n\n"
         "Write the email. 'to' must be an email address from the contacts, knowledge or the request; empty if "
         "unknown. Use real repo links and facts from MEMORY. Sign off as the team.",
@@ -464,7 +487,7 @@ def prep_send_email(st: dict) -> dict:
     to = (p.get("to") or "").strip()
     if to.lower() in {k.lower() for k in contacts}:
         to = {k.lower(): v for k, v in contacts.items()}[to.lower()]
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to):
+    if not p.get("body") or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to):
         return {"reply": "Who should I send it to? I need an email address (or add a contact in `toolsbot.yaml`)."}
     return {"proposal": {"step": "send_email", "risk": 2, "approve_label": "Approve & send",
                          "title": f"Send email to {to}", "confirm": f"Send this email to {to}?",

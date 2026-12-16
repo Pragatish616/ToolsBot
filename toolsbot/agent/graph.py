@@ -104,8 +104,8 @@ def remember(st: State) -> dict:
         db.update_task(st["task_id"], status="done", result=st["reply"][:2000])
     elif st.get("results"):
         db.update_task(st["task_id"], result="\n".join(st["results"])[:2000])
-    elif st.get("reply"):
-        db.update_task(st["task_id"], status="done", result=st["reply"][:2000])
+    else:
+        db.update_task(st["task_id"], status="done", result=(st.get("reply") or "")[:2000])
     return {}
 
 

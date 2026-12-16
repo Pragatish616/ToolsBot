@@ -163,7 +163,8 @@ def handle_command(command: dict, respond) -> None:
         elif sub == "memory":
             m = mag.listing()
             facts = "\n".join(f"`F{f['id']}` {f['text']}" for f in m["facts"]) or "_none yet_"
-            eps = "\n".join(f"`E{e['id']}` {e['summary'][:110]}" for e in m["episodes"][:8]) or "_none yet_"
+            eps = "\n".join(f"`E{e['id']}` {' '.join(e['summary'].split())[:110]}"
+                            for e in m["episodes"][:8]) or "_none yet_"
             refl = "\n".join(f"*{r['day']}:* {r['text'][:300]}" for r in m["reflections"]) or "_none yet_"
             respond(f"*Facts ({m['counts']['facts']})*\n{facts}\n\n*Recent episodes ({m['counts']['episodes']})*\n"
                     f"{eps}\n\n*Reflections*\n{refl}")

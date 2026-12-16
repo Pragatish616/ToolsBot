@@ -153,6 +153,8 @@ def complete(
                 if p == "ollama":
                     msgs = ([{"role": "system", "content": system}] if system else []) + messages
                     text = _ollama(msgs, schema, think, max_tokens, ctx)
+                    if think and not text.strip():      # all tokens went to thinking: answer directly
+                        text = _ollama(msgs, schema, False, max_tokens, ctx)
                 elif p == "claude":
                     if not env("ANTHROPIC_API_KEY"):
                         raise LLMError("ANTHROPIC_API_KEY is not set in .env")

@@ -134,6 +134,8 @@ class ThermalGuard:
         return self.mode
 
     def status(self) -> dict:
+        if self.last is None or not self._thread:
+            self.sample()
         return {"mode": self.mode, "gpu": self.last, "peak_c": self.peak_c,
                 "limits": {k: self.cfg[k] for k in ("cooldown_at_c", "pause_at_c", "resume_below_c")}}
 
